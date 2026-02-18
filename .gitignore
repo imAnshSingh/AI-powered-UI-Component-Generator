@@ -1,4 +1,10 @@
-# Logs
+node_modules/
+.env
+.env.local
+.vscode/
+dist/
+build/
+/.DS_Store# Logs
 logs
 *.log
 npm-debug.log*
@@ -7,6 +13,7 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+.env
 node_modules
 dist
 dist-ssr
