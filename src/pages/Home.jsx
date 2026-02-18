@@ -10,6 +10,8 @@ import { AiOutlineExport } from "react-icons/ai";
 import { LuRefreshCcw } from "react-icons/lu";
 import { GoogleGenAI } from "@google/genai";
 import { ClipLoader } from "react-spinners";
+import { toast } from "react-toastify";
+import { IoClose, IoCloseSharp } from "react-icons/io5";
 
 const Home = () => {
   const options = [
@@ -26,6 +28,13 @@ const Home = () => {
   const [framework, setFramework] = useState(options[0]);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isNewTabOpen, setIsNewTabOpen] = useState(false);
+
+  function extractCode(response){
+    // regex se triple backticks ke andar ka content nikal lo
+    const match = response.match(/```(?:\w+)?\n([\s\S]*?)```/);
+    return match ? match[1].trim() : response.trim();
+  }
 
   // The client gets the API key from the environment variable `GEMINI_API_KEY`.
   const ai = new GoogleGenAI({
@@ -53,9 +62,31 @@ Requirements:
       `,
     });
     console.log(response.text);
-    setCode(response.text);
+    setCode(extractCode(response.text));
     setOutputScreen(true);
     setLoading(false);
+  }
+
+  const copyCode = async () =>{
+    try {
+      await navigator.clipboard.writeText(code);
+      toast.success("Code copy to clickboad");
+    } catch (err) {
+      console.error('Failed to copy: ', err);
+      toast.error("Fail to copy")
+    }
+  }
+
+  const downloadFile = () =>{
+    const fileName = "GenUI-Code.html";  
+    const blob = new Blob([code], {type : 'text/plain'})
+    let url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success("File downloaded!");
   }
 
   return (
@@ -122,10 +153,18 @@ Requirements:
               onClick={getResponse}
               className="generate flex items-center items-centre p-[15px] rounded-lg border-0
           bg-gradient-to-r from-purple-400  to-purple-600 mt-3 px-[20px] gap-[10px] transition-all hover:opacity-[.8]"
-            >
-              <i>
-                <BsStars />
-              </i>
+            > 
+            {
+              loading === false ? <i><BsStars /></i> : ""
+            }
+              
+              {loading === true ? (
+                <>
+                    <ClipLoader color="white" size={20}/>
+                </>
+              ) : (
+                ""
+              )}
               Generate
             </button>
           </div>
@@ -133,15 +172,7 @@ Requirements:
         <div className="right relative mt-2 left w-[50%] h-[80vh] bg-[#141319] rounded-xl">
           {outputScreen == false ? (
             <>
-              {loading === true ? (
-                <>
-                  <div className="loader absolute left-0 top-0 w-full h-full flex items-center justify-center     bg-[rgb(0,0,0,0.5)]">
-                    <ClipLoader />
-                  </div>
-                </>
-              ) : (
-                ""
-              )}
+              
 
               <div className="skeleton w-full h-full flex items-center flex-col justify-center">
                 <div className="circle text-[30px] flex items-center justify-center p-[20px] w-[70px] h-[70px] rounded-[50%]  bg-gradient-to-r from-purple-400  to-purple-600">
@@ -175,16 +206,16 @@ Requirements:
                 <div className="right flex items-center gap-[10px]">
                   {tab === 1 ? (
                     <>
-                      <button className="copy w-[40px] h-[40px] rounded-xl border-[1px] border-zinc-800 flex items-center justify-center transition-all hover:bg-[#333]">
+                      <button onClick={copyCode} className="copy w-[40px] h-[40px] rounded-xl border-[1px] border-zinc-800 flex items-center justify-center transition-all hover:bg-[#333]">
                         <FaCopy />
                       </button>
-                      <button className="export w-[40px] h-[40px] rounded-xl border-[1px] border-zinc-800 flex items-center justify-center transition-all hover:bg-[#333]">
+                      <button onClick={downloadFile} className="export w-[40px] h-[40px] rounded-xl border-[1px] border-zinc-800 flex items-center justify-center transition-all hover:bg-[#333]">
                         <PiExportBold />
                       </button>
                     </>
                   ) : (
                     <>
-                      <button className="copy w-[40px] h-[40px] rounded-xl border-[1px] border-zinc-800 flex items-center justify-center transition-all hover:bg-[#333]">
+                      <button onClick={()=>{setIsNewTabOpen(true)}} className="copy w-[40px] h-[40px] rounded-xl border-[1px] border-zinc-800 flex items-center justify-center transition-all hover:bg-[#333]">
                         <AiOutlineExport />
                       </button>
                       <button className="export w-[40px] h-[40px] rounded-xl border-[1px] border-zinc-800 flex items-center justify-center transition-all hover:bg-[#333]">
@@ -206,7 +237,7 @@ Requirements:
                   </>
                 ) : (
                   <>
-                    <div className="preview bg-white text-black w-full h-full flex items-center justify-center"></div>
+                    <iframe  srcDoc={code} className="preview bg-white text-black w-full h-full flex items-center justify-center"></iframe>
                   </>
                 )}
               </div>
@@ -214,6 +245,24 @@ Requirements:
           )}
         </div>
       </div>
+      {
+        isNewTabOpen === true ?
+        <>
+        
+        <div className="container absolute top-0 bottom-0 left-0 right-0 bg-white w-screen min-h-screen overflow-auto">
+           <div className="top text-black w-full h-[60px] flex items-center justify-between px-[20px]">
+              <div className="left">
+                <p className="font-bold">Preview</p>
+              </div>
+              <div className="right flex items-center gap-[10px]">
+                  <button className="copy w-[40px] h-[40px] rounded-xl border-[1px] border-zinc-800 flex items-center justify-center transition-all hover:bg-[#333] " onClick={()=> { setIsNewTabOpen(false)}}><IoCloseSharp /> </button>
+              </div>
+           </div>
+        <iframe srcDoc={code} className="w-full h-full"></iframe>
+        </div>
+        </>:
+         ""
+      }
     </>
   );
 };
